@@ -1,0 +1,13 @@
+.chat {
+  background-color: antiquewhite;
+  display: inline-block;
+  border-radius: 10px;
+  text-align: center;
+}
+.Message{
+  background-color: aquamarine;
+  
+}
+body{
+  margin-left: 50px;
+}
