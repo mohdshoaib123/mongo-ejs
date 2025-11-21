@@ -4,6 +4,7 @@ const app = express();
 const mongoose = require("mongoose");
 const {Chat}=require('./models/chat');
 const methodOverride=require("method-override");
+const ExpressError=require("./ExpressError");
 
 
 
@@ -14,7 +15,7 @@ main()
 .catch(err => console.log(err));
 
 async function main() {
-  await mongoose.connect('mongodb://127.0.0.1:27017/whatsapp')}
+  await mongoose.connect('mongodb://127.0.0.1:27017/fakeWhatsapp')}
 
 
 app.set("view engine","ejs");
@@ -30,10 +31,34 @@ res.render("index.ejs",{chats})
 })
 //new route
 app.get("/chats/new",(req,res)=>{
+  // throw new ExpressError(405,"error occured")
   res.render("new.ejs");
 })
+function asyncWrap(fn){
+  return function (req,res, next){
+    fn(req,res ,next).catch((err)=>next(err))
+  }
+}
+
+//show route
+app.get("/chats/:id",  asyncWrap (async (req,res,next)=>{
+  
+    let{id}=req.params;
+  let chat=await Chat.findById(id);
+  if(!chat){
+    next (new ExpressError(406,"chat not found"));
+  }
+  res.render("edit.ejs",{chat})
+  
+ 
+}));
+
+
+
+  
+  
 //create Route
-app.post("/chats",(req,res)=>{
+app.post("/chats",  asyncWrap(async (req,res)=>{
   let{from,mess,to}=req.body;
 let newPost=new Chat({
   from:from,
@@ -41,16 +66,10 @@ let newPost=new Chat({
   to:to,
   created_at:Date()
 })
-newPost.save()
-.then((result)=>{
-  res.redirect("chats");
-  
-})
-.catch((err)=>{
-  console.log(err);
-})
+await newPost.save()
 
-});
+
+}));
 app.get("/", (req, res) => {
   res.send("request is successful");
 });
@@ -77,6 +96,23 @@ app.delete("/chats/:id",async (req,res)=>{
   console.log(deleteChat);
   res.redirect("/chats");
 })
+const handleValidationErr=(err)=>{
+  console.log("this error is validation type error,please follow rule");
+  console.dir(err.message);
+  return err;
+}
+app.use((err,req,res,next)=>{
+  console.log(err.name);
+  if(err.name==="ValidationError"){
+    err=handleValidationErr(err)
+  }
+  next(err);
+})
+app.use((err,req,res,next)=>{
+  let{status=402,message="some error occured"}=err;
+  res.status(status).send(message);
+})
+
 
 const port = 3000;
 app.listen(port, () => {

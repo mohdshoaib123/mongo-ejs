@@ -19,6 +19,7 @@
     <form method="post" action="/chats/<%=chat.id %>?_method=delete">
       <button>delete</button>
     </form>
+    <form action="chats/<%= chat.id  %>" method="get"><button>show</button></form>
   </div>  
     <p>Received by:<%= chat.to %></p>
      <p><%= chat.created_at.toString().split(" ")[4] %></p>
